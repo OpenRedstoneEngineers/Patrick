@@ -1,8 +1,7 @@
-from random import choice
 import discord
 from discord.ext import commands
 
-from util import app_is_staff, is_staff, create_deletion_embed, reply, escape_nickname
+from util import is_staff, reply, escape_nickname
 
 
 class COREmands(commands.Cog):

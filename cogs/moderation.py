@@ -1,10 +1,12 @@
+import typing
+
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
-import typing
 
-from util import is_staff, app_is_staff, create_deletion_embed, reformat_relay_chat, escape_nickname
 from timeutil import UserFriendlyTime
+from util import is_staff, app_is_staff, create_deletion_embed, reformat_relay_chat, escape_nickname
+
 
 class Moderation(commands.Cog):
     def __init__(self, bot):

@@ -1,10 +1,9 @@
 import discord
 from discord.ext import commands, tasks
-from datetime import datetime, timedelta
 
-from util import escape_nickname, is_discord_member, return_or_truncate
-from timeutil import UserFriendlyTime
 from paginator import EmbedPaginatorSession
+from timeutil import UserFriendlyTime
+from util import escape_nickname, is_discord_member, return_or_truncate
 
 
 def timestamp(dt, *, format="R") -> str:

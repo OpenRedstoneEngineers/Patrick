@@ -1,5 +1,4 @@
 import asyncio
-import discord
 import random
 import re
 import time
@@ -8,13 +7,13 @@ from io import BytesIO
 from random import choice, getrandbits, randint
 from time import perf_counter
 from urllib.parse import quote_plus
-import re
 
+import discord
 from discord.ext import commands
 
+from brainfuck import process_brainfuck
 from fractal import fractal
 from spirograph import spirograph
-from brainfuck import process_brainfuck
 from util import is_staff, BaseConversionError, baseconvert, reply, escape_nickname
 
 
