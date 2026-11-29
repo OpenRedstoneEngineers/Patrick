@@ -2,7 +2,7 @@ import asyncio
 import discord
 import random
 import re
-
+import time
 from asyncio import to_thread
 from io import BytesIO
 from random import choice, getrandbits, randint
@@ -21,6 +21,26 @@ from util import is_staff, BaseConversionError, baseconvert, reply, escape_nickn
 class RandCommands(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        self._SLAPPED: dict[int, float] = {}
+
+    async def _slap(self, ctx, user: discord.Member, duration: int = 3_600):
+        if user.id == 234649992357347328:
+            return await reply(ctx, "You fool! >:D")
+        elif self.bot.config["roles"]["unslappable"] in map(lambda r: r.id, user.roles):
+            return await reply(ctx, "This user cannot be slapped!")
+        slap_role = discord.utils.get(ctx.guild.roles, name="Slapped")
+        if slap_role is None:
+            return await reply(ctx, "No slapped role :(")
+        now = time.time()
+        expiry = max(self._SLAPPED.get(user.id, now), now) + duration
+        self._SLAPPED[user.id] = expiry
+        await user.add_roles(slap_role)
+        await reply(ctx, f"slapped {user.mention} until <t:{int(expiry)}:F>", False, True)
+        await asyncio.sleep(max(0, int(expiry - time.time())))
+        if self._SLAPPED.get(user.id) == expiry:
+            # No other slaps have been issued since
+            await user.remove_roles(slap_role)
+            self._SLAPPED.pop(user.id, None)
 
     async def cog_load(self):
         bases = {
@@ -195,19 +215,13 @@ class RandCommands(commands.Cog):
     @commands.command(help="Slap someone.")
     @commands.guild_only()
     async def slap(self, ctx, user: discord.Member):
-        if user.id == 234649992357347328:
-            return await reply(ctx, "You fool! >:D")
-        elif self.bot.config["roles"]["unslappable"] in map(lambda r: r.id, user.roles):
-            return await reply(ctx, "This user cannot be slapped!")
-        slap_role = discord.utils.get(ctx.guild.roles, name="Slapped")
-        if slap_role is None:
-            return await reply(ctx, "No slapped role :(")
-        if slap_role in user.roles:
-            return await reply(ctx, "User is already slapped.")
-        await user.add_roles(slap_role)
-        await reply(ctx, f"slapped {user.mention}", False, True)
-        await asyncio.sleep(3_600)  # 1 hour
-        await user.remove_roles(slap_role)
+        return await self._slap(ctx, user)
+
+    @commands.command(help="Slap someone, but extra hard")
+    @commands.guild_only()
+    @is_staff()
+    async def megaslap(self, ctx, user: discord.Member):
+        return await self._slap(ctx, user, 10_800)  # 3 hours
 
     @commands.command(help="Unslap someone. Staff only.")
     @commands.guild_only()
