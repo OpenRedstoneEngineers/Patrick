@@ -255,6 +255,9 @@ class RandCommands(commands.Cog):
     async def factorize(self, ctx, number: int):
         if number < 1:
             return await reply(ctx, "Number must be greater than 0.")
+        if number == 1:
+            return await reply(ctx, "1 = 1")
+
         pow_map = {48: "⁰", 49: "¹", 50: "²", 51: "³", 52: "⁴", 53: "⁵", 54: "⁶", 55: "⁷", 56: "⁸", 57: "⁹"}
         try:
             factors = await asyncio.wait_for(
@@ -263,6 +266,7 @@ class RandCommands(commands.Cog):
             )
         except asyncio.TimeoutError:
             return await reply(ctx, "Calculation took too long, terminating.")
+
         powered_factors = []
         for factor in set(factors):
             count = factors.count(factor)
@@ -272,7 +276,9 @@ class RandCommands(commands.Cog):
                 )
             else:
                 powered_factors.append(f"{factor}")
+
         await reply(ctx, f"{number} = {' * '.join(powered_factors)}")
+
 
     @commands.command(help="Get the aeiou version of your text.", aliases=["tts"])
     @commands.cooldown(15, 60, commands.BucketType.default)
