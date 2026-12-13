@@ -255,7 +255,7 @@ class RandCommands(commands.Cog):
     async def factorize(self, ctx, number: int):
         if number < 1:
             return await reply(ctx, "Number must be greater than 0.")
-        pow_map = {"2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹"}
+        pow_map = {49: "¹", 50: "²", 51: "³", 52: "⁴", 53: "⁵", 54: "⁶", 55: "⁷", 56: "⁸", 57: "⁹"}
         try:
             factors = await asyncio.wait_for(
                 asyncio.to_thread(self.prime_factors, number),
@@ -268,7 +268,7 @@ class RandCommands(commands.Cog):
             count = factors.count(factor)
             if count > 1:
                 powered_factors.append(
-                    f"{factor}^{str(count).translate(pow_map)}"
+                    f"{factor}{str(count).translate(pow_map)}"
                 )
             else:
                 powered_factors.append(f"{factor}")
