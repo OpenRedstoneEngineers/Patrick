@@ -2,7 +2,7 @@ import traceback
 
 from discord.ext import commands
 
-from util import NoRelayException, reply, user_log_repr
+from util import BaseConversionError, NoRelayException, reply, user_log_repr
 
 
 class ErrorHandler(commands.Cog):
@@ -51,6 +51,8 @@ class ErrorHandler(commands.Cog):
             await respond("This command cannot be used in DMs.")
         elif isinstance(error, NoRelayException):
             await respond("This command does not work in the relay chat :'(")
+        elif isinstance(error, BaseConversionError):
+            await respond(str(error))
         else:
             await respond("An unknown error occurred while processing the command.")
             traceback.print_tb(error.__traceback__)
