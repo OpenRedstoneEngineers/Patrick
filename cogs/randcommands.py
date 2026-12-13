@@ -18,7 +18,7 @@ from spirograph import spirograph
 from brainfuck import process_brainfuck
 from util import is_staff, BaseConversionError, baseconvert, reply, escape_nickname
 
-hex_pattern = re.compile(r"^((0x)|(#))[0-9a-fA-F]{6}$")
+HEX_PATTERN: re.Pattern[str] = re.compile(r"^((0x)|(#))?(?P<color>[0-9a-fA-F]{6})$")
 
 class RandCommands(commands.Cog):
     def __init__(self, bot):
@@ -409,26 +409,24 @@ class RandCommands(commands.Cog):
         await reply(ctx, "Go!")
 
     @commands.command(help="Show what a certain color looks like", aliases=["colour"])
-    async def color(self, ctx, color):
-        if re.match(hex_pattern, color):
-            color = color.removeprefix("0x").removeprefix("#")
-            R = color[0:2]
-            G = color[2:4]
-            B = color[4:6]
-            img_array = array(
-                [[(int(R, base=16), int(G, base=16), int(B, base=16)) for _ in range(200)] for _ in range(200)], dtype="uint8"
-            )
-            img = Image.fromarray(img_array, "RGB")
+    async def color(self, ctx, *, color: str):
+        if not (match := HEX_PATTERN.prefixmatch(color)):
+            return await reply(ctx, "This is not a valid hex color. Please use provide a 6-digit hexadecimal number with an optional prefix of either `#` or `0x`.")
 
-            with BytesIO() as image_binary:
-                img.save(image_binary, "PNG")
-                image_binary.seek(0)
-                file = discord.File(fp=image_binary, filename="color.png")
-                embed = discord.Embed()
-                embed.set_image(url="attachment://color.png")
-                await reply(ctx, color, file=file, embed=embed)
-        else:
-            await reply(ctx, "This is not a valid hex color. Please use the format `0xFFFFFF` or `#FFFFFF`.")
+        hex_color = match.group("color")
+        r = int(hex_color[0:2], base=16)
+        g = int(hex_color[2:4], base=16)
+        b = int(hex_color[4:6], base=16)
+        img_array = array([[(r, g, b)] * 200] * 200, dtype="uint8")
+        img = Image.fromarray(img_array, "RGB")
+
+        with BytesIO() as image_binary:
+            img.save(image_binary, "PNG")
+            image_binary.seek(0)
+            file = discord.File(fp=image_binary, filename="color.png")
+            embed = discord.Embed()
+            embed.set_image(url="attachment://color.png")
+            await reply(ctx, color, file=file, embed=embed)
 
 async def setup(bot):
     await bot.add_cog(RandCommands(bot))
