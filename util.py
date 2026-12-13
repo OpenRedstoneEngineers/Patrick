@@ -8,6 +8,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from timeutil import human_join
+
 
 _DISCORD_NICKNAME_ESCAPE_RE = re.compile(r'([\\*#_`>~|\[\]()-])')
 
@@ -285,7 +287,7 @@ def _group(charset: str) -> str:
         else:
             outputs.append(f"{start}-{end}")
 
-    return ", ".join(outputs) #timeutil.human_join(outputs, final="and")
+    return timeutil.human_join(outputs, final="and")
 
 
 def baseconvert(number: str, base_from: int, base_to: int) -> str:
