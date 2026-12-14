@@ -17,27 +17,39 @@ from fractal import fractal
 from spirograph import spirograph
 from brainfuck import process_brainfuck
 from util import is_staff, BaseConversionError, baseconvert, reply, escape_nickname
+from timeutil import human_join
 
 HEX_PATTERN: re.Pattern[str] = re.compile(r"^((0x)|(#))?(?P<color>[0-9a-fA-F]{6})$")
+BASES: dict[str, int] = {
+    "b": 2,
+    "o": 8,
+    "d": 10,
+    "h": 16,
+    "64": 64,
+}
+
 
 class RandCommands(commands.Cog):
-    def __init__(self, bot):
+    def __init__(self, bot) -> None:
         self.bot = bot
 
-    async def cog_load(self):
-        bases = {
-            "b": 2,
-            "o": 8,
-            "d": 10,
-            "h": 16,
-            "64": 64,
-        }
+        # Build a list of all shorthands for ,f2t base conversions.
 
-        async def convert_func(ctx, number: str):
+        # Keep already numeric bases out of the shorthands list.
+        bases = BASES.copy()
+        for base in bases:
+            if base.isdigit():
+                bases.pop(base)
+        shorthands = [f"'{shorthand}'" for shorthand in bases]
+
+        self.shorthands_msg = human_join(shorthands, final="and")
+
+    async def cog_load(self) -> None:
+        async def convert_func(ctx, number: str) -> None:
             from_base = ctx.command.extras["from_base"]
             to_base = ctx.command.extras["to_base"]
             try:
-                converted = baseconvert(number, bases[from_base], bases[to_base])
+                converted = baseconvert(number, BASES[from_base], BASES[to_base])
                 await reply(ctx, converted)
 
             # Re-raise the exception if it was thrown by us,
@@ -47,17 +59,30 @@ class RandCommands(commands.Cog):
             except ValueError:
                 await reply(ctx, f"Invalid input number for base {from_base}")
 
-        for from_base, from_value in bases.items():
-            for to_base, to_value in bases.items():
+        for from_base, from_value in BASES.items():
+            for to_base, to_value in BASES.items():
                 if from_base == to_base:
                     continue
                 self.bot.add_command(commands.Command(
-                        convert_func,
-                        help=f"Convert a number from base {from_value} to base {to_value}.",
-                        name=f"{from_base}2{to_base}",
-                        extras={"from_base": from_base, "to_base": to_base},
-                    )
-                )
+                    convert_func,
+                    help=f"Convert a number from base {from_value} to base {to_value}.",
+                    name=f"{from_base}2{to_base}",
+                    extras={"from_base": from_base, "to_base": to_base},
+                ))
+
+    @commands.command(help="Convert any number from a 'base_from' to a 'base_to'.", aliases=["convert", "baseconv"])
+    async def baseconvert(self, ctx: commands.Context["Patrick"], base_from: int | str, base_to: int | str, number: str) -> None:
+        if isinstance(base_from, str):
+            base_from = BASES.get(base_from, base_from)
+        if isinstance(base_from, str):
+            raise BaseConversionError(f"Error: Invalid 'base_from' base {base_from}. Valid shorthands are {self.shorthands_msg}.")
+
+        if isinstance(base_to, str):
+            base_to = BASES.get(base_to, base_to)
+        if isinstance(base_to, str):
+            raise BaseConversionError(f"Error: Invalid 'base_to' base {base_to}. Valid shorthands are {self.shorthands_msg}.")
+
+        await reply(ctx, baseconvert(number, base_from, base_to))
 
     @commands.command(help="Performs a ping test and shows results.", aliases=["pingtest"])
     async def ping(self, ctx):
