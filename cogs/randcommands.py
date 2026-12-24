@@ -433,6 +433,10 @@ class RandCommands(commands.Cog):
             embed = discord.Embed()
             embed.set_image(url="attachment://color.png")
             await reply(ctx, color, file=file, embed=embed)
+            
+    @commands.command(help="Flip a coin.", aliases=["flip"])
+    async def coinflip(self, ctx):
+        await reply(ctx, choice(["Heads", "Tails"]))
 
 async def setup(bot):
     await bot.add_cog(RandCommands(bot))
