@@ -8,6 +8,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from timeutil import human_join
+
 
 _DISCORD_NICKNAME_ESCAPE_RE = re.compile(r'([\\*#_`>~|\[\]()-])')
 
@@ -262,8 +264,35 @@ def split_list(a, n):
     return list(a[i * k + min(i, m) : (i + 1) * k + min(i + 1, m)] for i in range(n))
 
 
+def _group(charset: str) -> str:
+    numbers = "0123456789"
+    upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    lower = "abcdefghijklmnopqrstuvwxyz"
+
+    pieces: list[tuple[str, str]] = []
+    for group in [numbers, upper, lower, "+", "/"]:
+        if group[0] not in charset:
+            continue
+
+        start = group[0]
+        while group and group[-1] not in charset:
+            group = group.removesuffix(group[-1])
+
+        pieces.append((start, group[-1]))
+
+    outputs: list[str] = []
+    for start, end in pieces:
+        if start == end:
+            outputs.append(start)
+        else:
+            outputs.append(f"{start}-{end}")
+
+    return timeutil.human_join(outputs, final="and")
+
+
 def baseconvert(number: str, base_from: int, base_to: int) -> str:
-    """Convert a number from one base to another.
+    """
+    Convert a number from one base to another.
 
     Args:
         number (int): The number to convert.
@@ -278,24 +307,22 @@ def baseconvert(number: str, base_from: int, base_to: int) -> str:
     if base_from > len(characters) or base_to > len(characters):
         raise BaseConversionError(f"Base must be between 2 and {len(characters)}.")
     if base_from < 2 or base_to < 2:
-        raise BaseConversionError("Base must be at least 2.")
+        raise BaseConversionError(f"Base must be at least 2.")
 
-    if not all(char in characters for char in number):
-        raise BaseConversionError(f"All characters of the given input must be in the range 0-9, A-Z and a-z or + and /. Underscores can be used to seperate parts of the number.")
+    if not all(char in characters[:base_from] for char in number.replace("_", "")):
+        charset = _group(characters[:base_from])
+        raise BaseConversionError(f"All characters of the given input must be within "
+                                  f"the character-set {charset}. Underscores can be "
+                                  f"used to seperate parts of the number.")
 
     # Check for invalid cases with _ within the number.
-    was_underscore: bool = False
-    for idx, char in enumerate(number):
-        if char == "_":
-            if idx == 0:
-                raise BaseConversionError(f"Number cannot start with underscore.")
-            if idx == len(number) - 1:
-                raise BaseConversionError(f"Number cannot end with underscore.")
-            if was_underscore:
-                raise BaseConversionError(f"Cannot use multiple consecutive underscores in a number.")
-            was_underscore = True
-        else:
-            was_underscore = False
+    if number[0] == "_":
+        raise BaseConversionError("Number cannot start with underscore.")
+    if number[-1] == "_":
+        raise BaseConversionError("Number cannot end with underscore.")
+
+    if "__" in number:
+        raise BaseConversionError("Cannot use multiple consecutive underscores in a number.")
 
     # Remove all (valid) positions where _ is used.
     number = number.replace("_", "")
@@ -304,26 +331,26 @@ def baseconvert(number: str, base_from: int, base_to: int) -> str:
     # int can take base >= 2 and <= 36 (or 0)
     if base_from > 36:
         decimal_number = 0
-        for index, char in enumerate(number[::-1]):
-            decimal_number += characters.index(char) * base_from ** index
+        for index, digit in enumerate(number[::-1]):
+            decimal_number += characters.index(digit) * base_from ** index
 
     else:
+        # Fast-path for bases supported natively by python.
         decimal_number = int(str(number), base_from)
 
-    # Convert from decimal to base_to
-    if decimal_number == 0:
-        return "0"
-
-    # Shortcut for decimal. The number is already in base 10.
-    if base_to == 10:
+    # Shortcut for decimal. The number is already in base 10. This is also used
+    # for the edge-case of the number being 0, which would not enter the loop
+    # and therefore not work.
+    if decimal_number == 0 or base_to == 10:
         return str(decimal_number)
 
-    digits = []
+    digits: list[str] = []
     while decimal_number > 0:
         digits.append(characters[int(decimal_number % base_to)])
         decimal_number //= base_to
 
-    return ''.join(str(digit) for digit in digits[::-1])  # Reverse the list and join as string
+    # Reverse the list and join as string
+    return "".join(str(digit) for digit in digits[::-1])
 
 
 async def create_deletion_embed(
